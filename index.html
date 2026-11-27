@@ -138,13 +138,28 @@
 
     function hantarKeAppsScript(userData) {
       const frame = document.getElementById("appFrame");
-      if (frame && frame.contentWindow) {
-        frame.contentWindow.postMessage({
-          type: "RPM_GOOGLE_LOGIN",
-          email: userData.email,
-          name: userData.name
-        }, "*");
-      }
+      if (!frame || !frame.contentWindow) return;
+
+      const payload = {
+        type: "RPM_GOOGLE_LOGIN",
+        email: userData.email,
+        name: userData.name
+      };
+
+      const kirimSemuaLapisan = () => {
+        try {
+          frame.contentWindow.postMessage(payload, "*");
+          const jumlahAnak = frame.contentWindow.length || 0;
+          for (let i = 0; i < jumlahAnak; i++) {
+            try {
+              frame.contentWindow[i].postMessage(payload, "*");
+            } catch (e) {}
+          }
+        } catch (err) {}
+      };
+
+      kirimSemuaLapisan();
+      setTimeout(kirimSemuaLapisan, 500);
     }
 
     function handleCredentialResponse(response) {
