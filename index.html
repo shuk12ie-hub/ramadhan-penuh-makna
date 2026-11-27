@@ -136,30 +136,19 @@
       return JSON.parse(jsonPayload);
     }
 
+    const BASE_APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyOjvGQ-Sj8vmQDNSN3dRZQjaINfSys4fn3OKP3-F5mokqvdVxUF_Wrb6MbzQfDLjSz/exec";
+
     function hantarKeAppsScript(userData) {
       const frame = document.getElementById("appFrame");
-      if (!frame || !frame.contentWindow) return;
+      if (!frame) return;
 
-      const payload = {
-        type: "RPM_GOOGLE_LOGIN",
-        email: userData.email,
-        name: userData.name
-      };
+      const params = new URLSearchParams({
+        g_email: userData.email,
+        g_name: userData.name,
+        g_ts: String(Date.now())
+      });
 
-      const kirimSemuaLapisan = () => {
-        try {
-          frame.contentWindow.postMessage(payload, "*");
-          const jumlahAnak = frame.contentWindow.length || 0;
-          for (let i = 0; i < jumlahAnak; i++) {
-            try {
-              frame.contentWindow[i].postMessage(payload, "*");
-            } catch (e) {}
-          }
-        } catch (err) {}
-      };
-
-      kirimSemuaLapisan();
-      setTimeout(kirimSemuaLapisan, 500);
+      frame.src = BASE_APPS_SCRIPT_URL + "?" + params.toString();
     }
 
     function handleCredentialResponse(response) {
