@@ -2,11 +2,21 @@
 <html lang="ms">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <meta name="theme-color" content="#0f766e">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Ramadhan Penuh Makna</title>
+
+  <!-- Tetapan Warna Status Bar & Mod Aplikasi Penuh (Android & iOS) -->
+  <meta name="theme-color" content="#0f766e">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Ramadhan">
+
+  <!-- Pautan Ikon & Manifest (Diisi Automatik oleh Skrip di Bawah) -->
+  <link id="appFavicon" rel="icon" type="image/png">
+  <link id="appTouchIcon" rel="apple-touch-icon" sizes="180x180">
+  <link id="appManifest" rel="manifest">
+
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
@@ -14,11 +24,11 @@
       height: 100%;
       overflow: hidden;
       background-color: #0f766e;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
     iframe {
       position: fixed;
-      top: 0;
-      left: 0;
+      inset: 0;
       width: 100%;
       height: 100%;
       height: 100dvh;
@@ -33,5 +43,76 @@
     allow="geolocation; microphone; camera; fullscreen"
     allowfullscreen>
   </iframe>
+
+  <script>
+    (function pasangIkonDanManifest() {
+      // Lukis Ikon Aplikasi (512x512 PNG) Secara Automatik
+      function janaIkonPng(saiz) {
+        const c = document.createElement("canvas");
+        c.width = saiz;
+        c.height = saiz;
+        const ctx = c.getContext("2d");
+
+        // Latar belakang gradien hijau zamrud
+        const grad = ctx.createLinearGradient(0, 0, saiz, saiz);
+        grad.addColorStop(0, "#14b8a6");
+        grad.addColorStop(0.5, "#0f766e");
+        grad.addColorStop(1, "#064e3b");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, saiz, saiz);
+
+        // Bulatan cahaya lembut di tengah
+        ctx.beginPath();
+        ctx.arc(saiz * 0.5, saiz * 0.5, saiz * 0.36, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(255, 255, 255, 0.08)";
+        ctx.fill();
+
+        // Bulan sabit emas
+        const cx = saiz * 0.48;
+        const cy = saiz * 0.5;
+        const r = saiz * 0.24;
+        ctx.fillStyle = "#fbbf24";
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0.25 * Math.PI, 1.75 * Math.PI);
+        ctx.arc(cx + r * 0.42, cy - r * 0.12, r * 0.82, 1.65 * Math.PI, 0.35 * Math.PI, true);
+        ctx.closePath();
+        ctx.fill();
+
+        // Bintang kecil emas
+        ctx.fillStyle = "#fde68a";
+        ctx.beginPath();
+        ctx.arc(saiz * 0.65, saiz * 0.36, saiz * 0.038, 0, Math.PI * 2);
+        ctx.fill();
+
+        return c.toDataURL("image/png");
+      }
+
+      const ikon192 = janaIkonPng(192);
+      const ikon512 = janaIkonPng(512);
+
+      document.getElementById("appFavicon").href = ikon192;
+      document.getElementById("appTouchIcon").href = ikon192;
+
+      // Bina Web App Manifest untuk Mod Skrin Penuh (Standalone)
+      const manifestData = {
+        name: "Ramadhan Penuh Makna",
+        short_name: "Ramadhan",
+        description: "Panduan Ibadah, Waktu Solat & Tadarus Al-Quran",
+        start_url: window.location.href,
+        scope: "./",
+        display: "standalone",
+        orientation: "portrait",
+        background_color: "#0f766e",
+        theme_color: "#0f766e",
+        icons: [
+          { src: ikon192, sizes: "192x192", type: "image/png", purpose: "any maskable" },
+          { src: ikon512, sizes: "512x512", type: "image/png", purpose: "any maskable" }
+        ]
+      };
+
+      const blob = new Blob([JSON.stringify(manifestData)], { type: "application/manifest+json" });
+      document.getElementById("appManifest").href = URL.createObjectURL(blob);
+    })();
+  </script>
 </body>
 </html>
