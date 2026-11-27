@@ -5,17 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Ramadhan Penuh Makna</title>
 
-  <!-- Tetapan Warna Status Bar & Mod Aplikasi Penuh (Android & iOS) -->
   <meta name="theme-color" content="#0f766e">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Ramadhan">
 
-  <!-- Pautan Ikon & Manifest (Diisi Automatik oleh Skrip di Bawah) -->
   <link id="appFavicon" rel="icon" type="image/png">
   <link id="appTouchIcon" rel="apple-touch-icon" sizes="180x180">
   <link id="appManifest" rel="manifest">
+
+  <!-- Pustaka Rasmi Google Identity Services (One Tap & Continue with Google) -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
 
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -35,25 +36,204 @@
       border: none;
       display: block;
     }
+
+    /* Kad Overlay Rasmi Continue with Google */
+    #googleLoginOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: rgba(6, 78, 59, 0.72);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .g-card {
+      background: #ffffff;
+      width: 100%;
+      max-width: 360px;
+      border-radius: 20px;
+      padding: 22px 18px;
+      text-align: center;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.28);
+    }
+    .g-badge {
+      display: inline-block;
+      background: #ecfdf5;
+      color: #0f766e;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    .g-card h3 {
+      font-size: 17px;
+      color: #0f172a;
+      margin-bottom: 6px;
+    }
+    .g-card p {
+      font-size: 12.5px;
+      color: #475569;
+      line-height: 1.45;
+      margin-bottom: 16px;
+    }
+    #gBtnContainer {
+      display: flex;
+      justify-content: center;
+      min-height: 44px;
+      margin-bottom: 12px;
+    }
+    .g-manual-btn {
+      background: transparent;
+      border: 1px solid #cbd5e1;
+      color: #475569;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 9px 14px;
+      border-radius: 10px;
+      width: 100%;
+      cursor: pointer;
+    }
   </style>
 </head>
 <body>
   <iframe
+    id="appFrame"
     src="https://script.google.com/macros/s/AKfycbyOjvGQ-Sj8vmQDNSN3dRZQjaINfSys4fn3OKP3-F5mokqvdVxUF_Wrb6MbzQfDLjSz/exec"
     allow="geolocation; microphone; camera; fullscreen"
     allowfullscreen>
   </iframe>
 
+  <!-- Modal Pilihan Akaun Google -->
+  <div id="googleLoginOverlay">
+    <div class="g-card">
+      <span class="g-badge">🌙 Ramadhan Penuh Makna</span>
+      <h3>Log Masuk Pantas</h3>
+      <p>Pilih akaun Google yang tersimpan dalam telefon anda untuk mula merekod atau memulihkan progres ibadah.</p>
+      <div id="gBtnContainer"></div>
+      <button type="button" class="g-manual-btn" onclick="tutupOverlayGoogle()">Isi Nama &amp; E-mel Secara Manual</button>
+    </div>
+  </div>
+
   <script>
+    // GANTIKAN DENGAN CLIENT ID GOOGLE CLOUD ANDA
+    const GOOGLE_CLIENT_ID = "137944924158-j508t5vraah3115hbnbuccpfc8tjh1cj.apps.googleusercontent.com";
+
+    let pendingGoogleUser = null;
+    let gisSedia = false;
+
+    function decodeJwtUtf8(token) {
+      const base64Url = token.split(".")[1];
+      const base64 = base64Url.replace(/-/g, "+").replace(/_/g, "/");
+      const jsonPayload = decodeURIComponent(
+        atob(base64)
+          .split("")
+          .map(c => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2))
+          .join("")
+      );
+      return JSON.parse(jsonPayload);
+    }
+
+    function hantarKeAppsScript(userData) {
+      const frame = document.getElementById("appFrame");
+      if (frame && frame.contentWindow) {
+        frame.contentWindow.postMessage({
+          type: "RPM_GOOGLE_LOGIN",
+          email: userData.email,
+          name: userData.name
+        }, "*");
+      }
+    }
+
+    function handleCredentialResponse(response) {
+      try {
+        const payload = decodeJwtUtf8(response.credential);
+        const userData = {
+          email: (payload.email || "").trim().toLowerCase(),
+          name: (payload.name || payload.given_name || "Hamba Allah").trim()
+        };
+        pendingGoogleUser = userData;
+        localStorage.setItem("rpm_gh_logged_in", "1");
+        tutupOverlayGoogle();
+        hantarKeAppsScript(userData);
+      } catch (e) {
+        console.error("Ralat membaca profil Google:", e);
+      }
+    }
+
+    function bukaOverlayGoogle() {
+      const overlay = document.getElementById("googleLoginOverlay");
+      if (overlay) overlay.style.display = "flex";
+      if (gisSedia && window.google && google.accounts && google.accounts.id) {
+        google.accounts.id.prompt();
+      }
+    }
+
+    function tutupOverlayGoogle() {
+      const overlay = document.getElementById("googleLoginOverlay");
+      if (overlay) overlay.style.display = "none";
+    }
+
+    function mulakanGoogleSignIn() {
+      if (!window.google || !google.accounts || !google.accounts.id) {
+        setTimeout(mulakanGoogleSignIn, 300);
+        return;
+      }
+      if (GOOGLE_CLIENT_ID.startsWith("TAMPAL_CLIENT_ID")) return;
+
+      google.accounts.id.initialize({
+        client_id: GOOGLE_CLIENT_ID,
+        callback: handleCredentialResponse,
+        auto_select: false,
+        cancel_on_tap_outside: false
+      });
+
+      google.accounts.id.renderButton(
+        document.getElementById("gBtnContainer"),
+        {
+          theme: "outline",
+          size: "large",
+          type: "standard",
+          shape: "pill",
+          text: "continue_with",
+          logo_alignment: "left",
+          width: 300
+        }
+      );
+
+      gisSedia = true;
+      if (!localStorage.getItem("rpm_gh_logged_in")) {
+        bukaOverlayGoogle();
+      }
+    }
+
+    // Dengar status log masuk daripada aplikasi Apps Script di dalam iframe
+    window.addEventListener("message", function(event) {
+      if (!event.data || typeof event.data !== "object") return;
+      if (event.data.type === "RPM_NEED_LOGIN") {
+        localStorage.removeItem("rpm_gh_logged_in");
+        if (pendingGoogleUser) {
+          hantarKeAppsScript(pendingGoogleUser);
+        } else {
+          bukaOverlayGoogle();
+        }
+      } else if (event.data.type === "RPM_LOGGED_IN") {
+        localStorage.setItem("rpm_gh_logged_in", "1");
+        pendingGoogleUser = null;
+        tutupOverlayGoogle();
+      }
+    });
+
+    // Jana Ikon Skrin Utama & Manifest PWA
     (function pasangIkonDanManifest() {
-      // Lukis Ikon Aplikasi (512x512 PNG) Secara Automatik
       function janaIkonPng(saiz) {
         const c = document.createElement("canvas");
         c.width = saiz;
         c.height = saiz;
         const ctx = c.getContext("2d");
 
-        // Latar belakang gradien hijau zamrud
         const grad = ctx.createLinearGradient(0, 0, saiz, saiz);
         grad.addColorStop(0, "#14b8a6");
         grad.addColorStop(0.5, "#0f766e");
@@ -61,16 +241,12 @@
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, saiz, saiz);
 
-        // Bulatan cahaya lembut di tengah
         ctx.beginPath();
         ctx.arc(saiz * 0.5, saiz * 0.5, saiz * 0.36, 0, Math.PI * 2);
         ctx.fillStyle = "rgba(255, 255, 255, 0.08)";
         ctx.fill();
 
-        // Bulan sabit emas
-        const cx = saiz * 0.48;
-        const cy = saiz * 0.5;
-        const r = saiz * 0.24;
+        const cx = saiz * 0.48, cy = saiz * 0.5, r = saiz * 0.24;
         ctx.fillStyle = "#fbbf24";
         ctx.beginPath();
         ctx.arc(cx, cy, r, 0.25 * Math.PI, 1.75 * Math.PI);
@@ -78,7 +254,6 @@
         ctx.closePath();
         ctx.fill();
 
-        // Bintang kecil emas
         ctx.fillStyle = "#fde68a";
         ctx.beginPath();
         ctx.arc(saiz * 0.65, saiz * 0.36, saiz * 0.038, 0, Math.PI * 2);
@@ -89,15 +264,12 @@
 
       const ikon192 = janaIkonPng(192);
       const ikon512 = janaIkonPng(512);
-
       document.getElementById("appFavicon").href = ikon192;
       document.getElementById("appTouchIcon").href = ikon192;
 
-      // Bina Web App Manifest untuk Mod Skrin Penuh (Standalone)
       const manifestData = {
         name: "Ramadhan Penuh Makna",
         short_name: "Ramadhan",
-        description: "Panduan Ibadah, Waktu Solat & Tadarus Al-Quran",
         start_url: window.location.href,
         scope: "./",
         display: "standalone",
@@ -109,10 +281,11 @@
           { src: ikon512, sizes: "512x512", type: "image/png", purpose: "any maskable" }
         ]
       };
-
       const blob = new Blob([JSON.stringify(manifestData)], { type: "application/manifest+json" });
       document.getElementById("appManifest").href = URL.createObjectURL(blob);
     })();
+
+    window.addEventListener("load", mulakanGoogleSignIn);
   </script>
 </body>
 </html>
