@@ -118,7 +118,6 @@
   </div>
 
   <script>
-    // GANTIKAN DENGAN CLIENT ID GOOGLE CLOUD ANDA
     const GOOGLE_CLIENT_ID = "137944924158-j508t5vraah3115hbnbuccpfc8tjh1cj.apps.googleusercontent.com";
 
     let pendingGoogleUser = null;
@@ -213,7 +212,7 @@
       }
     }
 
-    // Dengar status log masuk daripada aplikasi Apps Script di dalam iframe
+    // Dengar status log masuk & kawalan skrin penuh daripada aplikasi Apps Script
     window.addEventListener("message", function(event) {
       if (!event.data || typeof event.data !== "object") return;
       if (event.data.type === "RPM_NEED_LOGIN") {
@@ -227,6 +226,15 @@
         localStorage.setItem("rpm_gh_logged_in", "1");
         pendingGoogleUser = null;
         tutupOverlayGoogle();
+      } else if (event.data.type === "RPM_TOGGLE_FULLSCREEN") {
+        const el = document.documentElement;
+        if (!document.fullscreenElement) {
+          const req = el.requestFullscreen || el.webkitRequestFullscreen;
+          if (req) req.call(el).catch(() => {});
+        } else {
+          const exit = document.exitFullscreen || document.webkitExitFullscreen;
+          if (exit) exit.call(document).catch(() => {});
+        }
       }
     });
 
@@ -274,7 +282,7 @@
       const manifestData = {
         name: "Ramadhan Penuh Makna",
         short_name: "Ramadhan",
-        start_url: window.location.href,
+        start_url: window.location.origin + window.location.pathname,
         scope: "./",
         display: "standalone",
         orientation: "portrait",
